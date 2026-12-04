@@ -1,0 +1,87 @@
+# ==============================================================
+#  QQ AI 机器人 — 轻量 Linux 服务器部署编排
+#  适用: 任意可运行 Docker 的 Linux 主机 (已在 instabox / Debian 13 实测)
+#  链路: QQ 消息 → NapCat(协议端) → 反向 WS → AstrBot(框架) → 模型 API → 回复
+#
+#  一键启动:  ./start.sh
+#  管理页面:  统一控制台 http://127.0.0.1:8080  (状态/扫码/规则/人格/日志/集成入口)
+#             NapCat    http://127.0.0.1:6099/webui
+#             AstrBot   http://127.0.0.1:6185   (默认账号 astrbot)
+#
+#  配置已预置完成(写在 astrbot/data/cmd_config.json 与 napcat/config/onebot11_*.json):
+#   · 模型        DeepSeek  deepseek-flash, Base URL https://api.deepseek.com/v1
+#   · 反向 WS     NapCat → ws://astrbot:6199/ws, Token: REPLACE_WS_TOKEN
+#   · 平台适配器  OneBot v11 (aiocqhttp), 监听 0.0.0.0:6199
+#   · 唤醒规则    群聊仅 @机器人 才回复; 唤醒前缀清空; @全体成员不触发; 私聊直接回复
+#   · 上下文      最多保留 6 轮, 超限按轮数截断(不用 LLM 压缩, 不额外烧钱);
+#                 每位成员独立上下文; 不注入群聊历史
+#   · 人格        由使用者自行编写 persona.txt / persona_examples.json（仓库不预置人设）
+#
+#  镜像源: 默认 Docker Hub 官方 (海外主机可直接拉)。
+#          国内主机若拉取缓慢/被拒, 把下面两行 image 改为:
+#            image: m.daocloud.io/docker.io/soulter/astrbot:latest
+#            image: m.daocloud.io/docker.io/mlikiowa/napcat-docker:latest
+#          NapCat 仓库在部分镜像站可能缺失, 可用镜像包本地导入:
+#            gunzip -c napcat.tar.gz | docker load
+#            docker tag m.daocloud.io/docker.io/mlikiowa/napcat-docker:latest \
+#                       mlikiowa/napcat-docker:latest
+#
+#  唯一需要人工的一步: QQ 登录(云端 IP 被风控要求手Q验证, 无法免扫码)
+#    首次部署 / 长期停机后若 QQ 掉线, 运行 ./refresh-qr.sh 取新二维码重扫。
+#  更换 API Key:  ./set_api_key.sh (交互式输入, 不回显, 不写进聊天记录)
+#
+#  免费/低价模型渠道(均为 OpenAI 兼容格式):
+#    智谱 GLM-4-Flash     https://open.bigmodel.cn/api/paas/v4   (长期免费, 国内直连)
+#    硅基流动              https://api.siliconflow.cn/v1          (一批 ¥0 小模型)
+#    DeepSeek 官方         https://api.deepseek.com/v1            (极便宜)
+#
+#  数据安全: 压缩包内含明文 API Key 与 WebUI Token, 请勿外传;
+#            QQ 登录态(napcat/qq/)与运行时数据库不随包分发, 换机需重新扫码。
+# ==============================================================
+
+services:
+  astrbot:
+    image: soulter/astrbot:latest
+    container_name: qq-astrbot
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+    ports:
+      - "6185:6185"   # WebUI
+      - "6199:6199"   # OneBot v11 反向 WebSocket
+    volumes:
+      - ./astrbot/data:/AstrBot/data
+
+  napcat:
+    image: mlikiowa/napcat-docker:latest
+    container_name: qq-napcat
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+    ports:
+      - "6099:6099"   # WebUI(扫码登录 + 网络配置)
+    volumes:
+      - ./napcat/config:/app/napcat/config
+      - ./napcat/qq:/app/.config/QQ
+    depends_on:
+      - astrbot
+
+  console:
+    # 统一控制台：零第三方依赖的 Python 标准库服务。
+    # 挂载 docker.sock 仅用于读状态/日志/二维码与重启容器，等同宿主机管理权限，
+    # 因此只能通过带 token 的私有链接访问，切勿对公网开放 8080。
+    image: python:3.11-slim
+    container_name: qq-console
+    restart: unless-stopped
+    working_dir: /app
+    command: ["python3", "-u", "console.py"]
+    environment:
+      TZ: Asia/Shanghai
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./console:/app:ro
+      - ./:/project
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - astrbot

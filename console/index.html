@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1116">
+<title>QQ AI 机器人 · 控制台</title>
+<style>
+  :root{
+    --bg:#0e1116; --card:#181c23; --card2:#1f242d; --line:#2a303b;
+    --txt:#e6e9ef; --dim:#8b94a3; --pri:#4aa8ff; --ok:#3ecf8e;
+    --warn:#f5b942; --bad:#ff6b6b; --radius:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    padding:0 0 40px}
+  .wrap{max-width:940px;margin:0 auto;padding:0 14px}
+  header{padding:22px 0 14px;display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+  h1{font-size:21px;margin:0;letter-spacing:.3px}
+  h1 span{color:var(--pri)}
+  .sub{color:var(--dim);font-size:12px;margin-top:3px}
+  .spacer{flex:1}
+  .pill{display:inline-flex;align-items:center;gap:6px;background:var(--card2);
+    border:1px solid var(--line);border-radius:100px;padding:5px 11px;font-size:12px;color:var(--dim)}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--dim);display:inline-block}
+  .dot.ok{background:var(--ok)} .dot.warn{background:var(--warn)} .dot.bad{background:var(--bad)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+  .stat .k{color:var(--dim);font-size:12px}
+  .stat .v{font-size:17px;font-weight:600;margin-top:3px;word-break:break-all}
+  .v.ok{color:var(--ok)} .v.warn{color:var(--warn)} .v.bad{color:var(--bad)}
+  section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;margin-bottom:14px}
+  section h2{font-size:15px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+  section h2:before{content:"";width:3px;height:14px;background:var(--pri);border-radius:2px}
+  .desc{color:var(--dim);font-size:12px;margin:0 0 12px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+  button{background:var(--card2);color:var(--txt);border:1px solid var(--line);
+    border-radius:10px;padding:10px 12px;font-size:13px;cursor:pointer;font-family:inherit;
+    transition:.15s}
+  button:hover{border-color:var(--pri)} button:active{transform:scale(.98)}
+  button.pri{background:var(--pri);border-color:var(--pri);color:#08111c;font-weight:600}
+  button.danger{border-color:#5a2d2d;color:#ff9b9b}
+  button:disabled{opacity:.5;cursor:wait}
+  input,select,textarea{width:100%;background:#11151b;color:var(--txt);
+    border:1px solid var(--line);border-radius:9px;padding:9px 11px;font:13px/1.5 inherit;
+    outline:none}
+  input:focus,select:focus,textarea:focus{border-color:var(--pri)}
+  textarea{min-height:200px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace}
+  label.f{display:block;margin-bottom:10px}
+  label.f>span{display:block;color:var(--dim);font-size:12px;margin-bottom:5px}
+  .inline{display:flex;gap:8px;align-items:center}
+  .inline input{flex:1}
+  .switches{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+  .sw{display:flex;align-items:center;justify-content:space-between;background:var(--card2);
+    border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13px}
+  .sw input{width:auto;accent-color:var(--pri);transform:scale(1.2)}
+  .qrbox{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+  .qrbox img{width:210px;height:210px;background:#fff;border-radius:10px;padding:6px;
+    image-rendering:pixelated}
+  .qrtip{flex:1;min-width:190px;color:var(--dim);font-size:13px}
+  .qrtip b{color:var(--txt)}
+  a.link{display:flex;align-items:center;justify-content:space-between;gap:8px;
+    background:var(--card2);border:1px solid var(--line);border-radius:10px;
+    padding:11px 13px;color:var(--pri);text-decoration:none;font-size:13px;margin-bottom:8px;
+    word-break:break-all}
+  a.link:hover{border-color:var(--pri)}
+  pre{background:#0b0e13;border:1px solid var(--line);border-radius:10px;padding:12px;
+    max-height:340px;overflow:auto;font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;
+    white-space:pre-wrap;word-break:break-all;color:#c9d1dc;margin:10px 0 0}
+  .chat-out{background:var(--card2);border:1px solid var(--line);border-radius:10px;
+    padding:11px 13px;margin-top:10px;min-height:44px;font-size:14px;white-space:pre-wrap}
+  .chat-out .q{color:var(--dim);font-size:12px;margin-bottom:6px}
+  .note{color:var(--dim);font-size:12px;margin-top:10px;line-height:1.7}
+  .note code{background:var(--card2);padding:1px 5px;border-radius:4px;color:#cbd5e1}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+    background:#242b36;border:1px solid var(--line);color:var(--txt);padding:11px 18px;
+    border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:99;
+    max-width:88vw;text-align:center;box-shadow:0 8px 30px #0008}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #toast.bad{border-color:#7a3535} #toast.ok{border-color:#2c6d51}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:700px){.two{grid-template-columns:1fr}.qrbox img{width:180px;height:180px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>QQ AI 机器人 <span>控制台</span></h1>
+      <div class="sub">AstrBot · NapCat · DeepSeek 统一管理</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="pill"><span class="dot" id="dot"></span><span id="clock">--:--:--</span></div>
+    <button onclick="loadAll()">刷新</button>
+  </header>
+
+  <div class="grid" id="stats"></div>
+
+  <section>
+    <h2>QQ 登录</h2>
+    <p class="desc">二维码由 NapCat 实时生成，失效后点「取新码」。扫码成功后会自动连上 AstrBot。</p>
+    <div class="qrbox">
+      <img id="qr" alt="QQ 登录二维码">
+      <div class="qrtip">
+        <p><b id="qqstate">读取中…</b></p>
+        <p>用手机 QQ 扫码并授权。若提示已过期，点下方按钮重新获取。</p>
+        <div class="row">
+          <button class="pri" onclick="loadQR()">刷新二维码</button>
+          <button onclick="act('refresh_qr','重启 NapCat 取新码')">强制重取</button>
+        </div>
+        <p class="note">二维码约 2 分钟自动更新；扫码时若刚好刷新，点「刷新二维码」即可。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>快捷操作</h2>
+    <p class="desc">改完配置或人格后需要重启 AstrBot 才会生效。</p>
+    <div class="btns">
+      <button onclick="act('restart_astrbot','重启 AstrBot')">重启 AstrBot</button>
+      <button onclick="act('apply_persona','重新应用人格')">重新应用人格</button>
+      <button onclick="act('restart_napcat','重启 NapCat')">重启 NapCat</button>
+      <button onclick="loadAll()">刷新状态</button>
+    </div>
+    <p class="note">重启 NapCat 可能导致 QQ 掉线并需要重新扫码，请谨慎使用。</p>
+  </section>
+
+  <section>
+    <h2>运行规则</h2>
+    <p class="desc">保存后自动写入 cmd_config.json 并重启 AstrBot。</p>
+    <div class="two">
+      <div>
+        <label class="f"><span>默认模型</span><select id="model"></select></label>
+        <label class="f"><span>上下文保留轮数</span><input id="turns" type="number" min="1" max="50"></label>
+      </div>
+      <div class="switches" style="align-content:start">
+        <label class="sw">群聊仅 @ 回复 <input type="checkbox" id="onlyAt"></label>
+        <label class="sw">忽略 @全体成员 <input type="checkbox" id="ignoreAll"></label>
+        <label class="sw">私聊全部可回 <input type="checkbox" id="friendAll"></label>
+        <label class="sw">启用会话白名单 <input type="checkbox" id="whiteList"></label>
+      </div>
+    </div>
+    <div class="row"><button class="pri" onclick="saveConfig()">保存规则</button>
+      <span class="note" id="wsInfo"></span></div>
+  </section>
+
+  <section>
+    <h2>人格设定</h2>
+    <p class="desc">角色设定由使用者自己编写：编辑 persona.txt（可选 persona_examples.json 放示范对话），保存后写入数据库并重启 AstrBot。仓库不预置任何人设。</p>
+    <textarea id="persona" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="pri" onclick="savePersona()">保存并应用</button>
+      <button onclick="loadPersona()">放弃修改</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>API Key</h2>
+    <p class="desc">输入框不会回显已有 Key；更换后自动重启 AstrBot 并清空余额缓存。</p>
+    <div class="inline">
+      <input id="apikey" type="password" placeholder="sk- 开头的新 Key" autocomplete="off">
+      <button class="pri" onclick="saveKey()">更换</button>
+    </div>
+    <p class="note">配置文件中含明文 Key 与 WebUI 凭据，这个控制台链接和压缩包都请勿外传。</p>
+  </section>
+
+  <section>
+    <h2>集成入口</h2>
+    <p class="desc">原有两个管理页，点击直接打开（私有链接，仅在实例运行时有效）。</p>
+    <a class="link" id="linkAstrbot" href="#" target="_blank">AstrBot WebUI（模型 / 插件 / 配置）<span>↗</span></a>
+    <a class="link" id="linkNapcat" href="#" target="_blank">NapCat WebUI（扫码 / 网络配置）<span>↗</span></a>
+    <div class="row" style="margin-top:6px">
+      <button onclick="showCred()">显示 WebUI 登录信息</button>
+      <span class="note" id="credText"></span>
+    </div>
+  </section>
+
+  <section>
+    <h2>快捷对话</h2>
+    <p class="desc">通过 AstrBot WebUI 发起一次真实对话，用于确认模型与人格是否正常。仅在你点击时触发。</p>
+    <div class="inline">
+      <input id="chatIn" placeholder="例如：你叫什么名字？">
+      <button class="pri" id="chatBtn" onclick="sendChat()">发送</button>
+    </div>
+    <div class="chat-out" id="chatOut">（尚未发起对话）</div>
+  </section>
+
+  <section>
+    <h2>运行日志</h2>
+    <div class="row">
+      <select id="logName" style="width:auto;min-width:150px">
+        <option value="qq-astrbot">AstrBot</option>
+        <option value="qq-napcat">NapCat</option>
+        <option value="qq-console">控制台</option>
+      </select>
+      <select id="logLines" style="width:auto">
+        <option value="60">最近 60 行</option>
+        <option value="120">最近 120 行</option>
+        <option value="250">最近 250 行</option>
+      </select>
+      <button onclick="loadLogs()">读取日志</button>
+    </div>
+    <pre id="logs">（点击「读取日志」）</pre>
+  </section>
+
+  <p class="note" style="text-align:center">
+    QQ Bot 控制台 · 私有链接请勿外传 · 数据与配置位于 /data/workspace/qq-ai-bot
+  </p>
+</div>
+<div id="toast"></div>
+
+<script>
+let S = {};
+
+function toast(msg, kind){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'show ' + (kind || '');
+  clearTimeout(t._h); t._h = setTimeout(()=>t.className='', 2600);
+}
+async function api(path, opts){
+  const r = await fetch(path, Object.assign({cache:'no-store'}, opts || {}));
+  return await r.json();
+}
+async function post(path, body){
+  return await api(path, {method:'POST', headers:{'Content-Type':'application/json'},
+                          body:JSON.stringify(body || {})});
+}
+function cls(v){ return v === true || v === '在线' || v === '已连接' || v === 'running' ? 'ok'
+                     : (v === '等待扫码' || v === '未连接' ? 'warn' : ''); }
+
+async function loadState(){
+  try{
+    S = await api('/api/state');
+    document.getElementById('clock').textContent = S.time;
+    const st = S.containers || {};
+    const up = n => st[n] && st[n].state === 'running';
+    const items = [
+      ['AstrBot', up('qq-astrbot') ? '运行中' : '已停止', up('qq-astrbot')],
+      ['NapCat',  up('qq-napcat')  ? '运行中' : '已停止', up('qq-napcat')],
+      ['控制台',   up('qq-console') ? '运行中' : '已停止', up('qq-console')],
+      ['QQ 登录', S.qq, S.qq === '在线'],
+      ['适配器',  S.adapter, S.adapter === '已连接'],
+      ['DeepSeek 余额', S.balance, false],
+      ['当前人格', S.persona, false],
+      ['默认模型', S.model, false],
+    ];
+    document.getElementById('stats').innerHTML = items.map(([k,v,good])=>
+      `<div class="stat"><div class="k">${k}</div><div class="v ${good?'ok':cls(v)}">${v ?? '—'}</div></div>`
+    ).join('');
+    const good = up('qq-astrbot') && up('qq-napcat') && S.qq === '在线';
+    document.getElementById('dot').className = 'dot ' + (good ? 'ok' : 'warn');
+    document.getElementById('qqstate').textContent = '当前状态：' + S.qq;
+    document.getElementById('wsInfo').textContent = '反向 WS: ' + (S.ws || '未配置');
+
+    const sel = document.getElementById('model');
+    sel.innerHTML = (S.models || []).map(m =>
+      `<option value="${m}" ${m===S.model?'selected':''}>${m}</option>`).join('');
+    document.getElementById('turns').value = S.max_turns;
+    document.getElementById('onlyAt').checked = Array.isArray(S.wake_prefix) && S.wake_prefix.length === 0;
+    document.getElementById('ignoreAll').checked = !!S.ignore_at_all;
+    document.getElementById('friendAll').checked = S.friend_needs_prefix === false;
+    document.getElementById('whiteList').checked = !!S.white_list;
+
+    const L = S.links || {};
+    const a = document.getElementById('linkAstrbot'), n = document.getElementById('linkNapcat');
+    a.href = L.astrbot || '#'; n.href = L.napcat || '#';
+    a.style.opacity = L.astrbot ? 1 : .45; n.style.opacity = L.napcat ? 1 : .45;
+  }catch(e){ toast('状态读取失败: ' + e.message, 'bad'); }
+}
+
+function loadQR(){ document.getElementById('qr').src = '/api/qr?t=' + Date.now(); }
+
+async function loadPersona(){
+  try{ const r = await api('/api/persona'); document.getElementById('persona').value = r.text || ''; }
+  catch(e){ toast('人格读取失败: ' + e.message, 'bad'); }
+}
+async function loadLogs(){
+  const name = document.getElementById('logName').value;
+  const lines = document.getElementById('logLines').value;
+  const el = document.getElementById('logs'); el.textContent = '读取中…';
+  try{
+    const r = await api('/api/logs?name=' + encodeURIComponent(name) + '&lines=' + lines);
+    el.textContent = r.text || '(空)';
+  }catch(e){ el.textContent = '读取失败: ' + e.message; }
+}
+function loadAll(){ loadState(); loadQR(); loadLogs(); }
+
+async function act(action, label){
+  if(!confirm('确认执行：' + label + ' ？')) return;
+  toast('执行中：' + label + ' …');
+  try{
+    const r = await post('/api/action', {action});
+    toast(r.msg || (r.ok ? '完成' : '失败'), r.ok ? 'ok' : 'bad');
+    setTimeout(loadState, 4000);
+  }catch(e){ toast('操作失败: ' + e.message, 'bad'); }
+}
+async function saveConfig(){
+  const body = {
+    model: document.getElementById('model').value,
+    max_turns: parseInt(document.getElementById('turns').value || '6', 10),
+    group_only_at: document.getElementById('onlyAt').checked,
+    ignore_at_all: document.getElementById('ignoreAll').checked,
+    friend_all: document.getElementById('friendAll').checked,
+    white_list: document.getElementById('whiteList').checked,
+  };
+  toast('保存中…');
+  try{ const r = await post('/api/config', body);
+       toast(r.msg || (r.ok?'已保存':'失败'), r.ok?'ok':'bad'); setTimeout(loadState, 4000); }
+  catch(e){ toast('保存失败: ' + e.message, 'bad'); }
+}
+async function savePersona(){
+  if(!confirm('保存并应用新人格？会重启 AstrBot。')) return;
+  toast('写入中…');
+  try{ const r = await post('/api/persona', {text: document.getElementById('persona').value});
+       toast(r.msg || (r.ok?'已应用':'失败'), r.ok?'ok':'bad'); }
+  catch(e){ toast('保存失败: ' + e.message, 'bad'); }
+}
+async function saveKey(){
+  const k = document.getElementById('apikey').value.trim();
+  if(!k){ toast('请先填入新 Key', 'bad'); return; }
+  if(!confirm('确认更换 API Key？会重启 AstrBot。')) return;
+  try{ const r = await post('/api/apikey', {key:k});
+       toast(r.msg || (r.ok?'已更换':'失败'), r.ok?'ok':'bad');
+       if(r.ok) document.getElementById('apikey').value = '';
+       setTimeout(loadState, 4000); }
+  catch(e){ toast('更换失败: ' + e.message, 'bad'); }
+}
+async function showCred(){
+  try{ const r = await api('/api/cred');
+       document.getElementById('credText').textContent =
+         '账号 ' + (r.username || 'astrbot') + ' / 密码 ' + (r.password || '未配置'); }
+  catch(e){ toast('读取失败: ' + e.message, 'bad'); }
+}
+async function sendChat(){
+  const inp = document.getElementById('chatIn'), btn = document.getElementById('chatBtn');
+  const out = document.getElementById('chatOut');
+  const q = inp.value.trim(); if(!q){ toast('请输入内容', 'bad'); return; }
+  btn.disabled = true; out.innerHTML = '<div class="q">你：' + q + '</div>思考中…';
+  try{ const r = await post('/api/chat', {message:q});
+       out.innerHTML = '<div class="q">你：' + q + '</div>' +
+                       (r.reply || '(无回复)').replace(/</g,'&lt;'); }
+  catch(e){ out.textContent = '调用失败: ' + e.message; }
+  finally{ btn.disabled = false; }
+}
+
+document.getElementById('logName').addEventListener('change', loadLogs);
+document.getElementById('logLines').addEventListener('change', loadLogs);
+loadState(); loadQR(); loadPersona(); loadLogs();
+setInterval(()=>{ if(!document.hidden) loadState(); }, 30000);
+setInterval(()=>{ if(!document.hidden) loadQR(); }, 60000);
+</script>
+</body>
+</html>
